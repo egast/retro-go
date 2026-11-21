@@ -22,13 +22,21 @@
 #define RG_SCREEN_WIDTH        320
 #define RG_SCREEN_HEIGHT       240
 #define RG_SCREEN_ROTATE       0
-#define RG_SCREEN_VISIBLE_AREA {0, 0, 0, 0}
+// This panel's metal frame hides 5 columns at the left edge when rotated 180°.
+// Start the controller window at column 5; the full 320-column image is scaled
+// into the 315 usable columns, so nothing is cropped and no software rotation
+// is used.
+#define RG_SCREEN_VISIBLE_AREA {5, 0, 0, 0}
 #define RG_SCREEN_SAFE_AREA    {0, 0, 0, 0}
 
 #define ST7789_MADCTL 0x36 // Memory Access Control
-#define ST7789_MADCTL_MV 0x20
+#define ST7789_MADCTL_MY  0x80 // Page address order (vertical mirror)
+#define ST7789_MADCTL_MX  0x40 // Column address order (horizontal mirror)
 #define ST7789_MADCTL_RGB 0x00
 #define ST7789_MADCTL_BGR 0x08
+
+// 180° rotation = mirror X + mirror Y. (TFT_eSPI's ST7789 rotation 2.)
+#define ST7789_MADCTL_VALUE (ST7789_MADCTL_MY | ST7789_MADCTL_MX | ST7789_MADCTL_BGR)
 
 #define RG_SCREEN_INIT()                                                                                         \
     ILI9341_CMD(0xCF, 0x00, 0xc3, 0x30);                                                                         \
@@ -41,7 +49,7 @@
     ILI9341_CMD(0xC1, 0x12);                 /* Power control   //SAP[2:0];BT[3:0] */                            \
     ILI9341_CMD(0xC5, 0x32, 0x3C);           /* VCM control */                                                   \
     ILI9341_CMD(0xC7, 0x91);                 /* VCM control2 */                                                  \
-    ILI9341_CMD(ST7789_MADCTL, (ST7789_MADCTL_BGR));                                          \
+    ILI9341_CMD(ST7789_MADCTL, ST7789_MADCTL_VALUE); \
     ILI9341_CMD(0x21);                       /* Display Inversion ON */                                          \
     ILI9341_CMD(0xB1, 0x00, 0x10);           /* Frame Rate Control (1B=70, 1F=61, 10=119) */                     \
     ILI9341_CMD(0xB6, 0x0A, 0xA2);           /* Display Function Control */                                      \

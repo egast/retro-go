@@ -7,10 +7,15 @@
 # makes instruction fetch deterministic and leaves the I-cache for the main
 # CPU and PPU/DMA code.
 #
+# The "noflash" scheme also moves sa1cpu's rodata (the 5KB opcode dispatch
+# tables) into internal RAM. Those tables are dereferenced on every opcode
+# fetch; leaving them in flash means the PSRAM traffic can evict them from the
+# data cache, forcing a slow flash read for every dispatched instruction.
+#
 # We deliberately do NOT move cpuops (main CPU) here: both interpreters are
 # ~47KB each, and moving both would leave too little internal heap for the
 # SA-1 memory maps, FillRAM and task stacks at runtime.
 [mapping:snes9x_iram]
 archive: libsnes9x.a
 entries:
-    sa1cpu (noflash_text)
+    sa1cpu (noflash)

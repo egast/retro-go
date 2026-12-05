@@ -61,6 +61,7 @@ void S9xSA1Reset()
    SA1.Executing = true;
    SA1.BWRAM = Memory.SRAM;
    Memory.FillRAM [0x2225] = 0;
+   S9xSA1SetBWRAMMemMap(0);
 }
 
 void S9xSA1SetBWRAMMemMap(uint8_t val)
@@ -80,14 +81,22 @@ void S9xSA1SetBWRAMMemMap(uint8_t val)
    }
    else
    {
+      /* Non-bitmap BW-RAM: the SA-1 window at $6000-$7FFF maps linearly onto
+       * the selected 8KB bank. Point the map directly into Memory.SRAM so the
+       * inline GetByte/SetByte fast paths handle it instead of calling the
+       * out-of-line slow handlers for every access. The base is biased by
+       * $6000 because the fast path indexes with (address & 0xffff). This is
+       * rebuilt whenever $2225 changes, so it stays in sync with SA1.BWRAM. */
+      uint8_t* base = Memory.SRAM + (val & 7) * 0x2000;
+      SA1.BWRAM = base;
+      base -= 0x6000;
       for (c = 0; c < 0x400; c += 16)
       {
-         SA1.Map [c + 6] = SA1.Map [c + 0x806] = (uint8_t*) MAP_BWRAM;
-         SA1.Map [c + 7] = SA1.Map [c + 0x807] = (uint8_t*) MAP_BWRAM;
-         SA1.WriteMap [c + 6] = SA1.WriteMap [c + 0x806] = (uint8_t*) MAP_BWRAM;
-         SA1.WriteMap [c + 7] = SA1.WriteMap [c + 0x807] = (uint8_t*) MAP_BWRAM;
+         SA1.Map [c + 6] = SA1.Map [c + 0x806] = base;
+         SA1.Map [c + 7] = SA1.Map [c + 0x807] = base;
+         SA1.WriteMap [c + 6] = SA1.WriteMap [c + 0x806] = base;
+         SA1.WriteMap [c + 7] = SA1.WriteMap [c + 0x807] = base;
       }
-      SA1.BWRAM = Memory.SRAM + (val & 7) * 0x2000;
    }
 }
 

@@ -6,6 +6,9 @@
 #include <strings.h>
 #endif
 #include <ctype.h>
+#ifdef ESP_PLATFORM
+#include <esp_heap_caps.h>
+#endif
 
 #include "snes9x.h"
 #include "memmap.h"
@@ -151,7 +154,16 @@ bool S9xInitMemory(void)
    IPPU.TileCache = (uint8_t*) calloc(MAX_2BIT_TILES, 128);
    IPPU.TileCached = (uint8_t*) calloc(MAX_2BIT_TILES, 1);
 
+   /* This is only used as LoROM's $70-$7f/$f0-$ff scratch page. It is not
+    * mapped by SA-1 games, so keep it out of the tight internal RAM and leave
+    * that space for the SA-1 maps and the interpreter. */
+#ifdef ESP_PLATFORM
+   bytes0x2000 = (uint8_t *)heap_caps_malloc(0x2000, MALLOC_CAP_SPIRAM);
+   if (!bytes0x2000)
+      bytes0x2000 = (uint8_t *)malloc(0x2000);
+#else
    bytes0x2000 = (uint8_t *)malloc(0x2000);
+#endif
 
    // Try to find the biggest (commercial) ROM size that can fit in our available memory.
    // const size_t AllocSizes[] = {0x600000, 0x400000, 0x300000, 0x280000, 0x200000, 0x100000, 0x80000, 0};

@@ -8,6 +8,7 @@
 #include "gfx.h"
 #include "apu.h"
 #include "dma.h"
+#include "sa1.h"
 
 
 void S9xMainLoop()
@@ -58,6 +59,8 @@ void S9xMainLoop()
       CPU.PCAtOpcodeStart = CPU.PC;
       CPU.Cycles += CPU.MemSpeed;
       (*ICPU.S9xOpcodes [*CPU.PC++].S9xOpcode)();
+      if (SA1.Executing)
+         S9xSA1MainLoop();
       if (CPU.Cycles >= CPU.NextEvent)
          S9xDoHBlankProcessing();
    } while(true);

@@ -9,8 +9,9 @@
 #include "display.h"
 #include "srtc.h"
 #include "soundux.h"
+#include "sa1.h"
 
-static const char header[16] = "SNES9X_000000002";
+static const char header[16] = "SNES9X_000000003";
 
 
 bool S9xSaveState(const char *filename)
@@ -34,12 +35,13 @@ bool S9xSaveState(const char *filename)
    chunks += fwrite(&IAPU, sizeof(IAPU), 1, fp);
    chunks += fwrite(IAPU.RAM, 0x10000, 1, fp);
    chunks += fwrite(&SoundData, sizeof(SoundData), 1, fp);
+   chunks += fwrite(&SA1, sizeof(SA1), 1, fp);
 
    printf("Saved chunks = %d\n", chunks);
 
    fclose(fp);
 
-   return chunks == 13;
+   return chunks == 14;
 }
 
 bool S9xLoadState(const char *filename)
@@ -61,6 +63,12 @@ bool S9xLoadState(const char *filename)
    S9xReset();
 
    uint8_t *IAPU_RAM = IAPU.RAM;
+   uint8_t **SA1Map = SA1.Map;
+   uint8_t **SA1WriteMap = SA1.WriteMap;
+   uint8_t *SA1CharConvBuffer = SA1.CharConvBuffer;
+   uint8_t *SA1WaitAddress = SA1.WaitAddress;
+   uint8_t *SA1WaitByteAddress1 = SA1.WaitByteAddress1;
+   uint8_t *SA1WaitByteAddress2 = SA1.WaitByteAddress2;
 
    chunks += fread(&CPU, sizeof(CPU), 1, fp);
    chunks += fread(&ICPU, sizeof(ICPU), 1, fp);
@@ -74,8 +82,17 @@ bool S9xLoadState(const char *filename)
    chunks += fread(&IAPU, sizeof(IAPU), 1, fp);
    chunks += fread(IAPU.RAM, 0x10000, 1, fp);
    chunks += fread(&SoundData, sizeof(SoundData), 1, fp);
+   chunks += fread(&SA1, sizeof(SA1), 1, fp);
 
    printf("Loaded chunks = %d\n", chunks);
+
+   // Restore pointers that must stay valid for the current mapping.
+   SA1.Map = SA1Map;
+   SA1.WriteMap = SA1WriteMap;
+   SA1.CharConvBuffer = SA1CharConvBuffer;
+   SA1.WaitAddress = SA1WaitAddress;
+   SA1.WaitByteAddress1 = SA1WaitByteAddress1;
+   SA1.WaitByteAddress2 = SA1WaitByteAddress2;
 
    // Fixing up registers and pointers:
 
@@ -97,6 +114,16 @@ bool S9xLoadState(const char *filename)
    S9xSetPCBase(ICPU.ShiftedPB + ICPU.Registers.PC);
    S9xUnpackStatus();
    S9xFixCycles();
+   if (Settings.SA1)
+   {
+      S9xFixSA1AfterSnapshotLoad();
+      SA1.PCAtOpcodeStart = SA1.PC;
+   }
+   else
+   {
+      SA1.Executing = false;
+      SA1.CPUExecuting = false;
+   }
    S9xReschedule();
 
    fclose(fp);

@@ -9,6 +9,7 @@
 #include "dma.h"
 #include "srtc.h"
 #include "obc1.h"
+#include "sa1.h"
 
 void S9xResetCPU()
 {
@@ -65,6 +66,7 @@ static void CommonS9xReset()
 
    S9xResetDMA();
    S9xResetAPU();
+   S9xSA1Init();
    if (Settings.DSP)
       S9xResetDSP();
    if (Settings.OBC1)

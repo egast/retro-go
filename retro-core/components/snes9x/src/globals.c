@@ -9,6 +9,7 @@
 #include "dma.h"
 #include "gfx.h"
 #include "soundux.h"
+#include "sa1.h"
 
 SICPU ICPU;
 SCPUState CPU;
@@ -25,6 +26,8 @@ SSettings Settings;
 int32_t OpAddress = 0;
 
 CMemory Memory;
+
+SSA1 SA1;
 
 uint8_t OpenBus = 0;
 

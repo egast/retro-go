@@ -83,7 +83,7 @@ enum
 enum
 {
    RAM_SIZE = 0x20000,
-   SRAM_SIZE = 0x10000, // 0x20000,
+   SRAM_SIZE = 0x20000,
    VRAM_SIZE = 0x10000,
    FILLRAM_SIZE = 0x8000,
 };
@@ -108,6 +108,7 @@ typedef struct
    uint8_t* VRAM;
    uint8_t* SRAM;
    uint8_t* FillRAM;
+   uint8_t* BWRAM;
    uint8_t* C4RAM;
    bool     HiROM;
    bool     LoROM;

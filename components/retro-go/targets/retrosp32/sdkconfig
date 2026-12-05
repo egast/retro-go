@@ -170,6 +170,15 @@ CONFIG_ADC_SUPPRESS_DEPRECATE_WARN=y
 CONFIG_I2S_SUPPRESS_DEPRECATE_WARN=y
 
 #
+# Cache config: enlarge instruction/data caches to reduce thrashing of the
+# ~690KB of flash-resident emulator/interpreter code (16KB I-cache is too small
+# for the main-CPU + SA-1 opcode interpreters). Costs internal SRAM, which we
+# have plenty of on this 8MB-PSRAM board.
+#
+CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
+CONFIG_ESP32S3_DATA_CACHE_64KB=y
+
+#
 # Partition table
 #
 # CONFIG_PARTITION_TABLE_SINGLE_APP is not set

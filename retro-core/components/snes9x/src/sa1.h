@@ -72,11 +72,11 @@ typedef struct
 #define SA1SetFlags(f)   (SA1.Registers.P.W |=  (f))
 #define SA1CheckFlag(f)  (SA1.Registers.PL & (f))
 
-uint8_t S9xSA1GetByte(uint32_t);
-uint16_t S9xSA1GetWord(uint32_t);
-void S9xSA1SetByte(uint8_t, uint32_t);
-void S9xSA1SetWord(uint16_t, uint32_t);
-void S9xSA1SetPCBase(uint32_t);
+uint8_t S9xSA1GetByteSlow(uint32_t);
+uint16_t S9xSA1GetWordSlow(uint32_t);
+void S9xSA1SetByteSlow(uint8_t, uint32_t);
+void S9xSA1SetWordSlow(uint16_t, uint32_t);
+void S9xSA1SetPCBaseSlow(uint32_t);
 uint8_t S9xGetSA1(uint32_t);
 void S9xSetSA1(uint8_t, uint32_t);
 
@@ -86,6 +86,86 @@ extern const SOpcodes S9xSA1OpcodesM1X0 [256];
 extern const SOpcodes S9xSA1OpcodesM0X1 [256];
 extern const SOpcodes S9xSA1OpcodesM0X0 [256];
 extern SSA1 SA1;
+
+/* The SA-1 CPU runs up to three instructions for every main CPU instruction
+ * and almost all of its memory accesses hit a directly mapped ROM/RAM block.
+ * Keep that common case inline so we don't pay a function call plus a second
+ * map lookup for every byte. Only the rare I/O/mapped-SRAM cases fall back to
+ * the out-of-line handlers in sa1.c. */
+static inline __attribute__((always_inline)) uint8_t S9xSA1GetByte(uint32_t address)
+{
+   uint8_t* GetAddress = SA1.Map[(address >> MEMMAP_SHIFT) & MEMMAP_MASK];
+
+   if (GetAddress >= (uint8_t*) MAP_LAST)
+      return GetAddress[address & 0xffff];
+
+   return S9xSA1GetByteSlow(address);
+}
+
+static inline __attribute__((always_inline)) void S9xSA1SetByte(uint8_t byte, uint32_t address)
+{
+   uint8_t* SetAddress = SA1.WriteMap[(address >> MEMMAP_SHIFT) & MEMMAP_MASK];
+
+   if (SetAddress >= (uint8_t*) MAP_LAST)
+   {
+      SetAddress[address & 0xffff] = byte;
+      return;
+   }
+
+   S9xSA1SetByteSlow(byte, address);
+}
+
+static inline __attribute__((always_inline)) uint16_t S9xSA1GetWord(uint32_t address)
+{
+   uint8_t* GetAddress = SA1.Map[(address >> MEMMAP_SHIFT) & MEMMAP_MASK];
+   uint32_t offset = address & 0xffff;
+
+   /* A word that starts on the last byte of a 4K map block straddles two
+    * blocks, which may have different mappings. */
+   if (GetAddress >= (uint8_t*) MAP_LAST && (address & 0x0fff) != 0x0fff)
+   {
+#ifdef FAST_LSB_WORD_ACCESS
+      return *(uint16_t*) (GetAddress + offset);
+#else
+      return GetAddress[offset] | (GetAddress[offset + 1] << 8);
+#endif
+   }
+
+   return S9xSA1GetWordSlow(address);
+}
+
+static inline __attribute__((always_inline)) void S9xSA1SetWord(uint16_t Word, uint32_t address)
+{
+   uint8_t* SetAddress = SA1.WriteMap[(address >> MEMMAP_SHIFT) & MEMMAP_MASK];
+   uint32_t offset = address & 0xffff;
+
+   if (SetAddress >= (uint8_t*) MAP_LAST && (address & 0x0fff) != 0x0fff)
+   {
+#ifdef FAST_LSB_WORD_ACCESS
+      *(uint16_t*) (SetAddress + offset) = Word;
+#else
+      SetAddress[offset] = (uint8_t) Word;
+      SetAddress[offset + 1] = (uint8_t) (Word >> 8);
+#endif
+      return;
+   }
+
+   S9xSA1SetWordSlow(Word, address);
+}
+
+static inline __attribute__((always_inline)) void S9xSA1SetPCBase(uint32_t address)
+{
+   uint8_t* GetAddress = SA1.Map[(address >> MEMMAP_SHIFT) & MEMMAP_MASK];
+
+   if (GetAddress >= (uint8_t*) MAP_LAST)
+   {
+      SA1.PCBase = GetAddress;
+      SA1.PC = GetAddress + (address & 0xffff);
+      return;
+   }
+
+   S9xSA1SetPCBaseSlow(address);
+}
 
 void S9xSA1MainLoop(void);
 void S9xSA1Init(void);

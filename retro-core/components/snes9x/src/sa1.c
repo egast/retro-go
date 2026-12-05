@@ -107,7 +107,7 @@ void S9xFixSA1AfterSnapshotLoad()
    SA1.Executing = !SA1.Waiting;
 }
 
-uint8_t S9xSA1GetByte(uint32_t address)
+uint8_t S9xSA1GetByteSlow(uint32_t address)
 {
    uint8_t* GetAddress = SA1.Map [(address >> MEMMAP_SHIFT) & MEMMAP_MASK];
    if (GetAddress >= (uint8_t*) MAP_LAST)
@@ -139,13 +139,13 @@ uint8_t S9xSA1GetByte(uint32_t address)
    }
 }
 
-uint16_t S9xSA1GetWord(uint32_t address)
+uint16_t S9xSA1GetWordSlow(uint32_t address)
 {
    OpenBus = S9xSA1GetByte(address);
    return OpenBus | (S9xSA1GetByte(address + 1) << 8);
 }
 
-void S9xSA1SetByte(uint8_t byte, uint32_t address)
+void S9xSA1SetByteSlow(uint8_t byte, uint32_t address)
 {
    uint8_t* SetAddress = SA1.WriteMap [(address >> MEMMAP_SHIFT) & MEMMAP_MASK];
 
@@ -199,13 +199,13 @@ void S9xSA1SetByte(uint8_t byte, uint32_t address)
    }
 }
 
-void S9xSA1SetWord(uint16_t Word, uint32_t address)
+void S9xSA1SetWordSlow(uint16_t Word, uint32_t address)
 {
    S9xSA1SetByte((uint8_t) Word, address);
    S9xSA1SetByte((uint8_t)(Word >> 8), address + 1);
 }
 
-void S9xSA1SetPCBase(uint32_t address)
+void S9xSA1SetPCBaseSlow(uint32_t address)
 {
    uint8_t* GetAddress = SA1.Map [(address >> MEMMAP_SHIFT) & MEMMAP_MASK];
    if (GetAddress >= (uint8_t*) MAP_LAST)

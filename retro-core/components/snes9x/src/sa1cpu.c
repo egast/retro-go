@@ -55,6 +55,13 @@ void S9xSA1MainLoop()
 {
    int32_t i;
 
+   /* SA-1 sleep: while $2200 has bit 5 or 6 set the SA-1 core is halted.
+    * Snes9x 1.60 returns immediately here; the main CPU wakes it by
+    * clearing those bits (which clears SA1.Waiting). Don't waste cycles
+    * re-dispatching instructions for a sleeping core. */
+   if (SA1.Waiting)
+      return;
+
    if (SA1.Flags & IRQ_PENDING_FLAG)
    {
       if (SA1.IRQActive)
@@ -69,6 +76,13 @@ void S9xSA1MainLoop()
       }
       else
          SA1.Flags &= ~IRQ_PENDING_FLAG;
+   }
+   else if (SA1.WaitingForInterrupt)
+   {
+      /* WAI: PC already points back at the WAI opcode. Re-dispatching it
+       * every main CPU instruction accomplishes nothing until an IRQ/NMI
+       * arrives, so just idle until then. */
+      return;
    }
 
    for (i = 0; i < 3 && SA1.Executing; i++)

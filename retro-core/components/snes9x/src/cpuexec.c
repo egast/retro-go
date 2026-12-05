@@ -59,7 +59,7 @@ void S9xMainLoop()
       CPU.PCAtOpcodeStart = CPU.PC;
       CPU.Cycles += CPU.MemSpeed;
       (*ICPU.S9xOpcodes [*CPU.PC++].S9xOpcode)();
-      if (SA1.Executing)
+      if (SA1.Executing && !SA1.Waiting)
          S9xSA1MainLoop();
       if (CPU.Cycles >= CPU.NextEvent)
          S9xDoHBlankProcessing();

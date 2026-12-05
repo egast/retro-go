@@ -1,0 +1,16 @@
+# Run the SA-1 65816 interpreter core from internal RAM instead of flash.
+#
+# The SA-1 interpreter is ~40KB of code (plus ~7KB of literal pools) and runs
+# three instructions for every main-CPU instruction, i.e. it is the dominant
+# interpreter workload. Running it from flash means constant I-cache misses
+# because the working set is far larger than the cache. Placing it in IRAM
+# makes instruction fetch deterministic and leaves the I-cache for the main
+# CPU and PPU/DMA code.
+#
+# We deliberately do NOT move cpuops (main CPU) here: both interpreters are
+# ~47KB each, and moving both would leave too little internal heap for the
+# SA-1 memory maps, FillRAM and task stacks at runtime.
+[mapping:snes9x_iram]
+archive: libsnes9x.a
+entries:
+    sa1cpu (noflash_text)

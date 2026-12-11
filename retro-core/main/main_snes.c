@@ -310,7 +310,9 @@ void snes_main(void)
     updates[0]->height = SNES_HEIGHT;
     currentUpdate = updates[0];
 
-    audioBuffer = (rg_audio_sample_t *)malloc(AUDIO_BUFFER_LENGTH * 4);
+    /* Only used as the mixing destination; rg_audio_submit() copies it into
+     * the audio ring. Keep it out of the tight internal RAM. */
+    audioBuffer = (rg_audio_sample_t *)rg_alloc(AUDIO_BUFFER_LENGTH * 4, MEM_SLOW);
 
     update_keymap(rg_settings_get_number(NS_APP, SETTING_KEYMAP, 0));
 

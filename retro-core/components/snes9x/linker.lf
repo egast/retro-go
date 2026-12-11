@@ -15,7 +15,13 @@
 # We deliberately do NOT move cpuops (main CPU) here: both interpreters are
 # ~47KB each, and moving both would leave too little internal heap for the
 # SA-1 memory maps, FillRAM and task stacks at runtime.
+#
+# getset/cpuexec run on every main-CPU instruction (memory accesses and the
+# dispatch loop), so keep them out of flash as well. They are small, and every
+# byte added here comes out of the internal heap.
 [mapping:snes9x_iram]
 archive: libsnes9x.a
 entries:
     sa1cpu (noflash)
+    getset (noflash)
+    cpuexec (noflash)

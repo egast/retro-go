@@ -14,7 +14,7 @@ The project consists of a launcher and half a dozen applications that have been 
 optimized to reduce their cpu, memory, and flash needs without reducing compatibility!
 
 ### Supported systems:
-- Nintendo: **NES, SNES (slow), Gameboy, Gameboy Color, Game & Watch**
+- Nintendo: **NES, SNES (slow), Gameboy, Gameboy Color, Gameboy Advance (slow), Game & Watch**
 - Sega: **SG-1000, Master System, Mega Drive / Genesis, Game Gear**
 - Coleco: **Colecovision**
 - NEC: **PC Engine**
@@ -80,12 +80,19 @@ _Note: CRC32-based, which is what is used in the pre-made pack, is much slower t
 Some emulators support loading a BIOS. The files should be placed as follows:
 - GB: `/retro-go/bios/gb_bios.bin`
 - GBC: `/retro-go/bios/gbc_bios.bin`
+- GBA: `/retro-go/bios/gba_bios.bin` (optional, the built-in open source BIOS is used otherwise)
 - FDS: `/retro-go/bios/fds_bios.bin`
 - MSX: In folder `/retro-go/bios/msx/` put: `MSX.ROM` `MSX2.ROM` `MSX2EXT.ROM` `MSX2P.ROM` `MSX2PEXT.ROM` `FMPAC.ROM` `DISK.ROM` `MSXDOS2.ROM` `PAINTER.ROM` `KANJI.ROM`
 
 
 ## Game & Watch
 The roms must be packed with [LCD-Game-Shrinker](https://github.com/bzhxx/LCD-Game-Shrinker) and a tutorial can be [found here](https://gist.github.com/DNA64/16fed499d6bd4664b78b4c0a9638e4ef).
+
+
+## Game Boy Advance
+The Game Boy Advance emulator (gbsp) is an interpreter and runs well below the speed of a real console on ESP32 devices, so games play in slow motion (Retro-Go raises the frameskip automatically to compensate). The options most likely to help are turning sound off (`Emulator options` in the in-game options menu) and overclocking.
+
+Games are loaded entirely into memory when they fit. Larger games are read from the SD card 32KB at a time as needed, which causes hiccups, and zipped games that are too large for memory must be extracted first. See [gbsp/README.md](gbsp/README.md) for details.
 
 
 ## Wifi

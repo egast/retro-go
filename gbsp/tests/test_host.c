@@ -41,9 +41,12 @@ void set_fastforward_override(bool fastforward)
 {
 }
 
+// Buttons currently held, as a libretro joypad bitmask (set by the test)
+static int16_t held_buttons;
+
 static int16_t input_cb(unsigned port, unsigned device, unsigned index, unsigned id)
 {
-    return 0;
+    return held_buttons;
 }
 
 static int failures;
@@ -170,6 +173,14 @@ static void run_case(const char *name, bool (*load)(const char *), const char *p
     backup_dirty = 0;
     run_frames(2);
     CHECK(backup_dirty == 0, "SRAM flagged dirty although the game did not write to it again\n");
+
+    // Buttons reported by the host must reach the GBA key register, which is
+    // active low: A, L and R pressed, everything else released
+    held_buttons = (1 << RETRO_DEVICE_ID_JOYPAD_A) | (1 << RETRO_DEVICE_ID_JOYPAD_L) | (1 << RETRO_DEVICE_ID_JOYPAD_R);
+    run_frames(1);
+    CHECK((io_registers[REG_P1] & 0x3FF) == (0x3FF & ~(0x001 | 0x100 | 0x200)),
+        "key register = %#06x, expected A, L and R pressed\n", io_registers[REG_P1] & 0x3FF);
+    held_buttons = 0;
 }
 
 int main(int argc, char *argv[])

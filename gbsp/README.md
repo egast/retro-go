@@ -21,6 +21,9 @@ devices, the same menu offers overclocking; both help.
 - Save states and screenshots work like on the other systems.
 - A real BIOS is used if `/retro-go/bios/gba_bios.bin` exists and is exactly
   16384 bytes, otherwise the built-in open source BIOS is used.
+- `Input test` (in the emulator options) shows live which GBA buttons the
+  emulator receives, to tell a button that isn't wired up apart from a game
+  that simply expects a different button.
 
 ## Memory limits
 

@@ -144,20 +144,101 @@ static void event_handler(int event, void *arg)
     }
 }
 
+// GBA buttons and the handheld keys that drive them. Games and the input test
+// both go through this table, so the test shows exactly what a game receives.
+static const struct
+{
+    uint32_t key;
+    uint8_t pad;
+    const char *name;
+} BUTTON_MAP[] = {
+    {RG_KEY_A,      RETRO_DEVICE_ID_JOYPAD_A,      "A"},
+    {RG_KEY_B,      RETRO_DEVICE_ID_JOYPAD_B,      "B"},
+    {RG_KEY_L,      RETRO_DEVICE_ID_JOYPAD_L,      "L"},
+    {RG_KEY_R,      RETRO_DEVICE_ID_JOYPAD_R,      "R"},
+    {RG_KEY_SELECT, RETRO_DEVICE_ID_JOYPAD_SELECT, "Select"},
+    {RG_KEY_START,  RETRO_DEVICE_ID_JOYPAD_START,  "Start"},
+    {RG_KEY_UP,     RETRO_DEVICE_ID_JOYPAD_UP,     "Up"},
+    {RG_KEY_DOWN,   RETRO_DEVICE_ID_JOYPAD_DOWN,   "Down"},
+    {RG_KEY_LEFT,   RETRO_DEVICE_ID_JOYPAD_LEFT,   "Left"},
+    {RG_KEY_RIGHT,  RETRO_DEVICE_ID_JOYPAD_RIGHT,  "Right"},
+};
+
+static uint32_t read_gba_buttons(void)
+{
+    uint32_t joystick = rg_input_read_gamepad();
+    uint32_t buttons = 0;
+
+    for (size_t i = 0; i < RG_COUNT(BUTTON_MAP); i++)
+    {
+        if (joystick & BUTTON_MAP[i].key)
+            buttons |= 1 << BUTTON_MAP[i].pad;
+    }
+
+    return buttons;
+}
+
 int16_t input_cb(unsigned port, unsigned device, unsigned index, unsigned id)
 {
-    // RG_LOGI("%u, %u, %u, %u", port, device, index, id);
-    uint32_t joystick = rg_input_read_gamepad();
-    int16_t val = 0;
-    if (joystick & RG_KEY_DOWN) val |= (1 << RETRO_DEVICE_ID_JOYPAD_DOWN);
-    if (joystick & RG_KEY_UP) val |= (1 << RETRO_DEVICE_ID_JOYPAD_UP);
-    if (joystick & RG_KEY_LEFT) val |= (1 << RETRO_DEVICE_ID_JOYPAD_LEFT);
-    if (joystick & RG_KEY_RIGHT) val |= (1 << RETRO_DEVICE_ID_JOYPAD_RIGHT);
-    if (joystick & RG_KEY_START) val |= (1 << RETRO_DEVICE_ID_JOYPAD_START);
-    if (joystick & RG_KEY_SELECT) val |= (1 << RETRO_DEVICE_ID_JOYPAD_SELECT);
-    if (joystick & RG_KEY_B) val |= (1 << RETRO_DEVICE_ID_JOYPAD_B);
-    if (joystick & RG_KEY_A) val |= (1 << RETRO_DEVICE_ID_JOYPAD_A);
-    return val;
+    // The core asks for the whole joypad at once (RETRO_DEVICE_ID_JOYPAD_MASK)
+    return read_gba_buttons();
+}
+
+// Shows, live, which GBA buttons are received. Every line has the same width so
+// that the box keeps its size between redraws.
+static void input_test(void)
+{
+    uint32_t previous = ~0;
+
+    rg_input_wait_for_key(RG_KEY_ALL, false, 1000);
+
+    while (!(rg_input_read_gamepad() & (RG_KEY_MENU | RG_KEY_OPTION)))
+    {
+        uint32_t buttons = read_gba_buttons();
+
+        if (buttons != previous)
+        {
+            char lines[RG_COUNT(BUTTON_MAP) / 2][32];
+
+            // Two buttons per line, in the order of BUTTON_MAP
+            for (size_t i = 0; i < RG_COUNT(lines); i++)
+            {
+                char cell[2][12];
+
+                for (size_t n = 0; n < 2; n++)
+                {
+                    size_t b = i * 2 + n;
+                    strcpy(cell[n], (buttons & (1 << BUTTON_MAP[b].pad)) ? "pressed" : "      ");
+                }
+
+                sprintf(lines[i], "%-6s %-7s  %-6s %-7s", BUTTON_MAP[i * 2].name, cell[0], BUTTON_MAP[i * 2 + 1].name, cell[1]);
+            }
+
+            rg_gui_draw_message(_("Buttons the game receives:\n\n"
+                "%s\n%s\n%s\n%s\n%s\n\n"
+                "Press a button. Press MENU to close."),
+                lines[0], lines[1], lines[2], lines[3], lines[4]);
+
+            previous = buttons;
+        }
+
+        rg_task_delay(20);
+        rg_system_tick(0);
+    }
+
+    rg_input_wait_for_key(RG_KEY_MENU | RG_KEY_OPTION, false, 1000);
+}
+
+static rg_gui_event_t input_test_cb(rg_gui_option_t *option, rg_gui_event_t event)
+{
+    if (event == RG_DIALOG_ENTER)
+    {
+        input_test();
+        return RG_DIALOG_REDRAW;
+    }
+
+    strcpy(option->value, "-");
+    return RG_DIALOG_VOID;
 }
 
 void set_fastforward_override(bool fastforward)
@@ -197,6 +278,7 @@ static void options_handler(rg_gui_option_t *dest)
 {
     *dest++ = (rg_gui_option_t){0, _("Audio enable"), "-", RG_DIALOG_FLAG_NORMAL, &sound_toggle_cb};
     *dest++ = (rg_gui_option_t){0, _("SRAM autosave"), "-", RG_DIALOG_FLAG_NORMAL, &sram_autosave_cb};
+    *dest++ = (rg_gui_option_t){0, _("Input test"), "-", RG_DIALOG_FLAG_NORMAL, &input_test_cb};
     *dest++ = (rg_gui_option_t)RG_DIALOG_END;
 }
 
